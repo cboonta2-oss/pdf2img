@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แปลง PDF เป็นรูปภาพ</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .upload-section {
+            padding: 40px;
+            text-align: center;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+            background: #f8f9ff;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+            transform: translateY(-2px);
+        }
+
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background: #e8ebff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 4em;
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .upload-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .control-group label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .control-group input, .control-group select {
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+        }
+
+        .control-group input:focus, .control-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .convert-btn {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 25px;
+            font-size: 1.2em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+            display: none;
+        }
+
+        .convert-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4);
+        }
+
+        .progress-container {
+            display: none;
+            margin: 20px 0;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            text-align: center;
+            margin-top: 10px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .results {
+            padding: 20px 40px 40px;
+            display: none;
+        }
+
+        .results h2 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #333;
+            font-size: 2em;
+        }
+
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .image-item {
+            background: #f8f9ff;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            transition: transform 0.3s ease;
+            border: 2px solid #e0e0e0;
+        }
+
+        .image-item:hover {
+            transform: translateY(-5px);
+            border-color: #667eea;
+        }
+
+        .image-item img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin-bottom: 15px;
+        }
+
+        .image-item h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .download-btn {
+            background: linear-gradient(135deg, #FF6B6B 0%, #FF5252 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.3);
+        }
+
+        .download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.4);
+        }
+
+        .download-all-btn {
+            background: linear-gradient(135deg, #9C27B0 0%, #673AB7 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.2em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(156, 39, 176, 0.3);
+            margin-bottom: 30px;
+        }
+
+        .download-all-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(156, 39, 176, 0.4);
+        }
+
+        .error-message {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border-left: 4px solid #c62828;
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .image-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .upload-section {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🖼️ PDF to Image Converter</h1>
+            <p>แปลงไฟล์ PDF เป็นรูปภาพคุณภาพสูงได้อย่างง่ายดาย</p>
+        </div>
+
+        <div class="upload-section">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📁</div>
+                <h3>ลากไฟล์ PDF มาวางที่นี่</h3>
+                <p>หรือคลิกเพื่อเลือกไฟล์</p>
+                <input type="file" id="fileInput" class="file-input" accept=".pdf">
+                <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+                    เลือกไฟล์ PDF
+                </button>
+            </div>
+
+            <div class="controls">
+                <div class="control-group">
+                    <label>คุณภาพ (DPI)</label>
+                    <input type="number" id="quality" value="150" min="72" max="300">
+                </div>
+                <div class="control-group">
+                    <label>รูปแบบ</label>
+                    <select id="format">
+                        <option value="png">PNG</option>
+                        <option value="jpeg">JPEG</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>คุณภาพ JPEG</label>
+                    <input type="number" id="jpegQuality" value="90" min="1" max="100">
+                </div>
+            </div>
+
+            <button class="convert-btn" id="convertBtn">แปลงเป็นรูปภาพ</button>
+
+            <div class="progress-container" id="progressContainer">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="progress-text" id="progressText">กำลังแปลง... 0%</div>
+            </div>
+
+            <div class="error-message" id="errorMessage"></div>
+        </div>
+
+        <div class="results" id="results">
+            <h2>ผลลัพธ์</h2>
+            <div style="text-align: center; margin-bottom: 30px;">
+                <button class="download-all-btn" id="downloadAllBtn">ดาวน์โหลดทั้งหมด (ZIP)</button>
+            </div>
+            <div class="image-grid" id="imageGrid"></div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script>
+        // ตั้งค่า PDF.js
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        let currentPDF = null;
+        let convertedImages = [];
+
+        // Elements
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const convertBtn = document.getElementById('convertBtn');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressFill = document.getElementById('progressFill');
+        const progressText = document.getElementById('progressText');
+        const results = document.getElementById('results');
+        const imageGrid = document.getElementById('imageGrid');
+        const errorMessage = document.getElementById('errorMessage');
+        const downloadAllBtn = document.getElementById('downloadAllBtn');
+
+        // Drag and drop functionality
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].type === 'application/pdf') {
+                handleFileSelect(files[0]);
+            } else {
+                showError('กรุณาเลือกไฟล์ PDF เท่านั้น');
+            }
+        });
+
+        // File input change
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+
+        // Convert button click
+        convertBtn.addEventListener('click', convertPDFToImages);
+
+        // Download all button click
+        downloadAllBtn.addEventListener('click', downloadAllImages);
+
+        function handleFileSelect(file) {
+            hideError();
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const typedArray = new Uint8Array(e.target.result);
+                loadPDF(typedArray);
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        async function loadPDF(data) {
+            try {
+                currentPDF = await pdfjsLib.getDocument(data).promise;
+                convertBtn.style.display = 'block';
+                showSuccess(`พบ ${currentPDF.numPages} หน้าในไฟล์ PDF`);
+            } catch (error) {
+                showError('ไม่สามารถอ่านไฟล์ PDF ได้: ' + error.message);
+            }
+        }
+
+        async function convertPDFToImages() {
+            if (!currentPDF) return;
+
+            const quality = parseInt(document.getElementById('quality').value);
+            const format = document.getElementById('format').value;
+            const jpegQuality = parseInt(document.getElementById('jpegQuality').value) / 100;
+
+            convertedImages = [];
+            progressContainer.style.display = 'block';
+            results.style.display = 'none';
+            imageGrid.innerHTML = '';
+
+            try {
+                for (let pageNum = 1; pageNum <= currentPDF.numPages; pageNum++) {
+                    const progress = (pageNum / currentPDF.numPages) * 100;
+                    updateProgress(progress, `กำลังแปลงหน้า ${pageNum} จาก ${currentPDF.numPages}`);
+
+                    const page = await currentPDF.getPage(pageNum);
+                    const viewport = page.getViewport({ scale: quality / 72 });
+
+                    const canvas = document.createElement('canvas');
+                    const context = canvas.getContext('2d');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+
+                    await page.render({
+                        canvasContext: context,
+                        viewport: viewport
+                    }).promise;
+
+                    const mimeType = format === 'png' ? 'image/png' : 'image/jpeg';
+                    const imageData = format === 'png' ? 
+                        canvas.toDataURL(mimeType) : 
+                        canvas.toDataURL(mimeType, jpegQuality);
+
+                    convertedImages.push({
+                        data: imageData,
+                        pageNum: pageNum,
+                        format: format
+                    });
+
+                    // Add to grid
+                    const imageItem = createImageItem(imageData, pageNum, format);
+                    imageGrid.appendChild(imageItem);
+                }
+
+                progressContainer.style.display = 'none';
+                results.style.display = 'block';
+                showSuccess('แปลงเสร็จสิ้น!');
+
+            } catch (error) {
+                progressContainer.style.display = 'none';
+                showError('เกิดข้อผิดพลาดในการแปลง: ' + error.message);
+            }
+        }
+
+        function createImageItem(imageData, pageNum, format) {
+            const item = document.createElement('div');
+            item.className = 'image-item';
+            
+            item.innerHTML = `
+                <h3>หน้า ${pageNum}</h3>
+                <img src="${imageData}" alt="หน้า ${pageNum}">
+                <button class="download-btn" onclick="downloadImage('${imageData}', 'page_${pageNum}.${format}')">
+                    ดาวน์โหลด
+                </button>
+            `;
+            
+            return item;
+        }
+
+        function downloadImage(imageData, filename) {
+            const link = document.createElement('a');
+            link.download = filename;
+            link.href = imageData;
+            link.click();
+        }
+
+        async function downloadAllImages() {
+            if (convertedImages.length === 0) return;
+
+            const zip = new JSZip();
+            const format = document.getElementById('format').value;
+
+            for (const image of convertedImages) {
+                const base64Data = image.data.split(',')[1];
+                zip.file(`page_${image.pageNum}.${format}`, base64Data, { base64: true });
+            }
+
+            try {
+                const content = await zip.generateAsync({ type: 'blob' });
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(content);
+                link.download = `pdf_images.zip`;
+                link.click();
+                URL.revokeObjectURL(link.href);
+            } catch (error) {
+                showError('เกิดข้อผิดพลาดในการสร้างไฟล์ ZIP: ' + error.message);
+            }
+        }
+
+        function updateProgress(percentage, text) {
+            progressFill.style.width = percentage + '%';
+            progressText.textContent = text + ` (${Math.round(percentage)}%)`;
+        }
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.style.display = 'block';
+        }
+
+        function hideError() {
+            errorMessage.style.display = 'none';
+        }
+
+        function showSuccess(message) {
+            // You can implement a success message display here
+            console.log(message);
+        }
+
+        // Show/hide JPEG quality based on format selection
+        document.getElementById('format').addEventListener('change', function() {
+            const jpegQualityGroup = document.querySelector('#jpegQuality').parentElement;
+            jpegQualityGroup.style.display = this.value === 'jpeg' ? 'flex' : 'none';
+        });
+
+        // Initial setup
+        document.getElementById('format').dispatchEvent(new Event('change'));
+    </script>
+</body>
+</html>
